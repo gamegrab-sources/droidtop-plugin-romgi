@@ -1,0 +1,40 @@
+{
+  "id": "gamegrab.romgi.main",
+  "origin": "gamegrab",
+  "label": "romgi-bio",
+  "description": "Searches romgi's game index and downloads the games you pick into droidtop's own library folders. Unofficial (gamegrab-sources).",
+  "version": "2.0.0",
+  "kind": "python",
+  "contractVersion": 3,
+  "category": "sources",
+  "requestsRoot": false,
+  "provides": [
+    {
+      "point": "library.sources",
+      "version": 1,
+      "id": "romgi",
+      "label": "romgi-bio"
+    },
+    {
+      "point": "ui.facets",
+      "version": 1,
+      "id": "main",
+      "label": "romgi-bio",
+      "targets": ["quickmenu", "settings.page"]
+    }
+  ],
+  "permissions": [
+    {
+      "id": "net.domains",
+      "domains": [
+        "raw.githubusercontent.com"
+      ],
+      "reason": "Downloads romgi's game index"
+    },
+    {
+      "id": "library.folders.write",
+      "reason": "Games you choose to download are placed in the matching game folder"
+    }
+  ],
+  "abis": []
+}

@@ -19,6 +19,14 @@ on:
     branches: [develop, unstable, testing, stable]
   workflow_dispatch:
     inputs:
+      publish:
+        description: Publish the exact selected release branch after tests
+        type: boolean
+        default: false
+      source_sha:
+        description: Exact full release branch SHA (required for manual publication)
+        type: string
+        default: ""
       ref:
         description: "Branch, tag or commit to build (blank: the branch this runs on)"
         required: false
@@ -89,11 +97,12 @@ jobs:
 
       - name: Sign
         id: sign
-        if: github.event_name == 'push' && contains(fromJSON('["refs/heads/unstable","refs/heads/testing","refs/heads/stable"]'), github.ref)
+        if: contains(fromJSON('["refs/heads/unstable","refs/heads/testing","refs/heads/stable"]'), github.ref) && (github.event_name == 'push' || (inputs.publish && inputs.source_sha == github.sha))
         env:
           KEY_PEM: ${{ secrets.PLUGIN_SIGNING_KEY }}
           CERT_JSON: ${{ secrets.PLUGIN_SIGNING_CERT }}
         run: |
+          test "$BUILD_SHA" = "$GITHUB_SHA"
           if [ -z "$KEY_PEM" ]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "PLUGIN_SIGNING_KEY is not set on this repository: no signed bundle, no release." >> "$GITHUB_STEP_SUMMARY"
@@ -117,15 +126,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ github.ref_name }}
         run: |
+          set -euo pipefail
+          test "$BUILD_SHA" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = "refs/heads/$GITHUB_REF_NAME"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           id="$(python3 -c "import json; print(json.load(open('build/manifest.json'))['id'])")"
           label="$(python3 -c "import json; print(json.load(open('build/manifest.json'))['label'])")"
           version="$(python3 -c "import json; print(json.load(open('build/manifest.json'))['version'])")"
           cp build/manifest.json "$id.manifest.json"
           case "$CHANNEL" in
             stable) tag="v$version"; extra=() ;;
-            testing) tag="v$version"; extra=(--prerelease) ;;
-            unstable) tag="plugin-unstable-$version"; extra=(--prerelease) ;;
+            testing) tag="plugin-testing-$version"; extra=(--prerelease --latest=false) ;;
+            unstable) tag="plugin-unstable-$version"; extra=(--prerelease --latest=false) ;;
           esac
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Refusing to overwrite existing tag: $tag" >&2
+            exit 1
+          fi
           gh release create "$tag" "$id.droidplugin.tar.xz" "$id.manifest.json" droidtop-plugin-key.json \
             --repo "${{ github.repository }}" \
             --target "$BUILD_SHA" \

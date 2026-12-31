@@ -18,6 +18,8 @@ publishing. The declared version moves with changes to the plugin's sources.
 - The index is kept in droidtop's config folder for the plugin, so the index downloaded by 1.3.0 is downloaded once
   more after the update.
 - Asks for less: only `raw.githubusercontent.com`, for the index.
+- Releases carry the current gamegrab signing root in `droidtop-plugin-key.json` (rotated on main on 2026-11-04,
+  Droidtop/tracker#876); `plugin-unstable-2.0.0-2` carried the old one.
 
 ## 1.3.0
 

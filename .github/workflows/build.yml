@@ -5,6 +5,9 @@ name: Build
 #
 # - Manual run (workflow_dispatch) on any branch, tag or commit, develop included: tests and the unsigned bundle.
 #   Nothing is signed or published. `ref` picks another branch, tag or commit than the one it runs on.
+# - Push to develop: the same test build, nothing signed or published. GitHub offers the manual run only for a
+#   workflow on the default branch, and this repository's default is still main (romgi's app), so until develop is
+#   the default a develop push is how develop gets its test build.
 # - Push to unstable, testing or stable: the same, then signed with this repository's own key and published:
 #   stable as a release, testing and unstable as pre-releases (tag plugin-unstable-<version> for unstable), which
 #   the catalog lists in those channels (gamegrab-sources/catalog docs/CATALOG-FORMAT.md). The key comes from the
@@ -13,7 +16,7 @@ name: Build
 
 on:
   push:
-    branches: [unstable, testing, stable]
+    branches: [develop, unstable, testing, stable]
   workflow_dispatch:
     inputs:
       ref:
